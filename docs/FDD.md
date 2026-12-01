@@ -50,6 +50,8 @@ O worker principal é um processo Node.js independente que executa `npm run work
 ## 7. Contratos Públicos (Endpoints)
 
 ### 7.1. Gerenciamento de Webhooks
+#### POST — Cadastrar webhook
+
 - **POST /api/v1/customers/:customerId/webhooks**
   - **Request Body:**
     ```json
@@ -67,7 +69,50 @@ O worker principal é um processo Node.js independente que executa `npm run work
       "url": "https://api.atlascomercial.com.br/webhooks/orders",
       "active": true
     }
-    ```
+    
+
+ 
+#### PATCH — Editar webhook
+**PATCH** `/api/v1/customers/:customerId/webhooks/:webhookId`.
+  ```json
+  {
+    "url": "https://api.atlascomercial.com.br/webhooks/orders",
+    "events": ["SHIPPED", "DELIVERED"],
+    "active": true
+  }
+  ```
+  - **Response (200 OK):**
+  ```json
+  {
+    "id": "789e4567-e89b-12d3-a456-426614174000",
+    "active": true
+  }
+  ```
+ 
+#### DELETE — Remover webhook
+**DELETE** `/api/v1/customers/:customerId/webhooks/:webhookId`
+- **Response (204 - No Content):**
+ ```json
+```
+
+#### GET — Listar webhooks de um customer
+**GET** `/api/v1/customers/:customerId/webhooks`
+
+- **Response (200 OK):**
+  ```json
+  {
+    "data": [
+      {
+        "id": "789e4567-e89b-12d3-a456-426614174000",
+        "url": "https://api.atlascomercial.com.br/webhooks/orders",
+        "events": ["SHIPPED", "DELIVERED"],
+        "active": true
+      }
+    ]
+  }
+  ``` 
+ 
+
 
 ### 7.2. Histórico e Operações
 - **GET /api/v1/webhooks/:id/deliveries**
@@ -123,17 +168,24 @@ O worker principal é um processo Node.js independente que executa `npm run work
 
 ## 10. Integração com o Sistema Existente
 
-### 10.1. schema-prisma`
-Adição dos modelos `WebhookConfig`, `WebhookOutbox`, `WebhookDeadLetter` e `WebhookDeliveryLog`.
+ 
 
-### 10.2. order
+### 10.1. `src/modules/orders/order.service.ts`
 Modificação do método `changeStatus` para integrar a lógica de publicação na outbox de forma transacional.
 
-### 10.3. errors
-Implementação de classes de erro específicas herdando de `AppError` com os códigos `WEBHOOK_*`.
+O método `changeStatus` já atualiza o status do pedido, registra o histórico e aplica as regras de estoque dentro de uma transação Prisma. A feature deve incluir nessa mesma transação a gravação dos eventos de webhook elegíveis na outbox, usando o status de destino e os webhooks inscritos do customer. Se a gravação na outbox falhar, a transação deve sofrer rollback.
 
-### 10.4. routes
+### 10.2. `prisma/schema.prisma`
+O schema atual contém pedidos, customers e histórico de status, mas não modelos de webhook. A feature deve acrescentar os modelos necessários para configuração, outbox, dead letter e histórico de entregas, com relações e índices compatíveis com os requisitos definidos neste documento.
+
+### 10.3. `src/shared/errors/app-error.ts`
+Implementação de classes de erro específicas herdando de `AppError` com os códigos `WEBHOOK_*`
+
+`AppError` fornece a estrutura comum de erro HTTP (`statusCode`, `errorCode` e `details`). Os erros específicos de webhook devem seguir esse padrão e usar códigos com prefixo `WEBHOOK_`; a classe base existente é reutilizada como contrato, sem representar por si só uma integração ou endpoint de webhook.
+
+### 10.4. `src/routes/index.ts`
 Injeção do novo arquivo de rotas `webhook.routes.ts`.
+Este arquivo compõe e monta os routers da API por módulo. A feature deve registrar nele o router de webhooks, seguindo o padrão existente. As rotas específicas e suas validações devem ficar no novo módulo `src/modules/webhooks`, conforme a estrutura discutida na transcrição.
 
 
 

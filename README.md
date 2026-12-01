@@ -226,12 +226,12 @@ Abaixo algumas iterações necessarios para completar o trabalho
 
 ├── README.md                              
 ├── TRANSCRICAO.md                         
-├── docs/  
-│   ├── PRD.md                                
+├── docs/             
+│   ├── PRD.md                             
 │   ├── RFC.md                              
 │   ├── FDD.md                              
 │   ├── TRACKER.md                          
-│   └── adrs/
+│   └── adrs/                             
 │       ├── ADR-001-transactional-outbox.md  
 │       ├── ADR-002-worker-polling.md  
 │       ├── ADR-003-retry-dlq.md  
